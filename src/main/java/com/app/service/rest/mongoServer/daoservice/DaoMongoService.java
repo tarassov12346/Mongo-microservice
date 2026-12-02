@@ -4,7 +4,7 @@ import com.app.service.rest.mongoServer.model.SavedGame;
 
 public interface DaoMongoService {
 
-    void prepareMongoDBForNewPLayer(String playerName);
+    void prepareMongoDBForNewPlayer(String playerName);
 
     boolean isImageFilePresentInMongoDB(String fileName);
 
@@ -12,7 +12,7 @@ public interface DaoMongoService {
 
     void cleanImageMongodb(String playerName, String fileName);
 
-    void cleanSavedGameMongodb(String playername);
+    void cleanSavedGameMongodb(String playerName);
 
     SavedGame loadSavedGameIntoMongodb(SavedGame savedGame, String playerName);
 

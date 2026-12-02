@@ -18,25 +18,24 @@ import java.util.concurrent.Executor;
 public class MongoController {
 
     private final DaoMongoService daoMongoService;
-    private final Executor virtualThreadExecutor; // Внедряем наш пул виртуальных потоков
 
     @DeleteMapping("/delete")
     public void doDeleteGame(@RequestParam String playerName) {
-        // Передаем пул вторым аргументом
-        CompletableFuture.runAsync(() -> daoMongoService.cleanSavedGameMongodb(playerName), virtualThreadExecutor);
+        log.info("🗑️ HTTP DELETE /delete: очистка сохранений игрока {}", playerName);
+        daoMongoService.cleanSavedGameMongodb(playerName);
     }
 
     @PostMapping("/prepare")
     public void prepare(@RequestParam String playerName) {
-        CompletableFuture.runAsync(() -> {
-            if (!daoMongoService.isImageFilePresentInMongoDB(playerName)) {
-                daoMongoService.prepareMongoDBForNewPLayer(playerName);
-            }
-        }, virtualThreadExecutor); // И сюда
+        log.info("⚙️ HTTP POST /prepare: проверка/инициализация профиля игрока {}", playerName);
+        if (!daoMongoService.isImageFilePresentInMongoDB(playerName)) {
+            daoMongoService.prepareMongoDBForNewPlayer(playerName);
+        }
     }
 
     @DeleteMapping("/delete_image")
     public void doDeleteImage(@RequestParam String playerName, @RequestParam String fileName) {
-        CompletableFuture.runAsync(() -> daoMongoService.cleanImageMongodb(playerName, fileName), virtualThreadExecutor); // И сюда
+        log.info("🗑️ HTTP DELETE /delete_image: удаление файла {} для игрока {}", fileName, playerName);
+        daoMongoService.cleanImageMongodb(playerName, fileName);
     }
 }

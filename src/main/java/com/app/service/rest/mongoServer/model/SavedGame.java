@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 @Data // Геттеры, сеттеры, toString
 @NoArgsConstructor // Пустой конструктор для Mongo
 @AllArgsConstructor // Публичный конструктор для gRPC сервиса
-@Component
 public class SavedGame {
     private String playerName;
     private int playerScore;
