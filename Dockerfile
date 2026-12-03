@@ -20,6 +20,5 @@ EXPOSE 3333 6565
 ENTRYPOINT ["java", \
             "-XX:+UseContainerSupport", \
             "-XX:+UseZGC", \
-            "-Djdk.tracePinnedThreads=short", \
-            "-jar", "app.jar", \
-            "--spring.config.name=mongo-server-docker"]
+            "-jar", "app.jar"]
+
