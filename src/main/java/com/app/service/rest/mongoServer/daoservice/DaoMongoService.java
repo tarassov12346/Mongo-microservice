@@ -8,8 +8,6 @@ public interface DaoMongoService {
 
     boolean isImageFilePresentInMongoDB(String fileName);
 
-    boolean isSavedGamePresentInMongoDB(String fileName);
-
     void cleanImageMongodb(String playerName, String fileName);
 
     void cleanSavedGameMongodb(String playerName);

@@ -1,66 +1,83 @@
+// Используем третью версию синтаксиса Protocol Buffers (упрощённая схема без required/optional по умолчанию)
 syntax = "proto3";
 
+// Генерировать каждый message и сервис в отдельный Java-файл (удобнее для импорта и чтения в IDE)
 option java_multiple_files = true;
+// Целевой Java-пакет для сгенерированных gRPC-классов и DTO
 option java_package = "com.app.service.grpc";
 
+// Логическое пространство имён Protobuf (предотвращает конфликты имён при росте числа контрактов)
 package snapshot;
 
+// ==================================================================================
+// Контракт высокоскоростного бинарного gRPC-сервиса для работы с медиафайлами (GridFS)
+// и сохранениями игровых сессий в MongoDB.
+// ==================================================================================
 service SnapshotService {
-  // Наш единственный gRPC метод
+  // Загружает скриншот игрового окна (текущий или рекордный) в GridFS
   rpc UploadSnapShot (SnapshotRequest) returns (SnapshotResponse);
-  // Новый метод для MugShot (фото профиля)
+
+  // Загружает фотографию профиля игрока (MugShot) в GridFS
   rpc UploadMugShot (MugShotRequest) returns (SnapshotResponse);
 
-  // Новый метод для получения байтов из Mongo
+  // Скачивает бинарное содержимое изображения из L1-кэша Caffeine или GridFS
   rpc DownloadBytes (DownloadRequest) returns (DownloadResponse);
-  // НОВЫЙ метод для сохранения игры
+
+  // Сохраняет состояние незавершённой игровой партии (счёт и матрицу стакана)
   rpc SaveGame (SaveGameRequest) returns (SnapshotResponse);
-  // Метод для загрузки игры (Restart)
+
+  // Загружает сохранённую партию игрока при возобновлении игры
   rpc GetSavedGame (GetSavedGameRequest) returns (GetSavedGameResponse);
 }
 
-
-
+// Запрос на сохранение скриншота рабочего стола / игрового поля
 message SnapshotRequest {
-  string playerName = 1;
-  string fileName = 2;
-  bytes data = 3; // Бинарные данные скриншота
+  string playerName = 1; // Уникальное имя игрока
+  string fileName = 2;   // Логический суффикс файла ("deskTopSnapShot", "deskTopSnapShotBest")
+  bytes data = 3;        // Сырой бинарный массив байтов JPG-изображения (без накладных расходов Base64)
 }
 
+// Универсальный ответ об успешности операции записи
 message SnapshotResponse {
-  string message = 1;
-  bool success = 2;
+  string message = 1; // Текстовое описание результата операции
+  bool success = 2;   // Флаг успешного выполнения
 }
-// --- ТЕБЕ НУЖНО ДОБАВИТЬ ЭТОТ БЛОК НИЖЕ ---
 
+// Запрос на сохранение фотографии профиля (аватара)
 message MugShotRequest {
-  string playerName = 1;
-  bytes data = 2;
+  string playerName = 1; // Уникальное имя игрока (в GridFS сохраняется как {playerName}.jpg)
+  bytes data = 2;        // Сырой бинарный массив байтов изображения
 }
 
+// Запрос на получение бинарного файла из хранилища
 message DownloadRequest {
-  string playerName = 1;
-  string fileName = 2;
+  string playerName = 1; // Уникальное имя игрока
+  string fileName = 2;   // Имя запрашиваемого файла ("mugShot", "deskTopSnapShot" и т.д.)
 }
 
+// Ответ с бинарным содержимым файла
 message DownloadResponse {
-  bytes data = 1;
+  bytes data = 1; // Массив байтов изображения (пустой, если файл не найден)
 }
 
+// Запрос на сохранение текущей игровой партии
 message SaveGameRequest {
-  string playerName = 1;
-  int32 playerScore = 2;
-  // char[][] превращаем в список строк
+  string playerName = 1;     // Уникальное имя игрока
+  int32 playerScore = 2;     // Текущий счёт на момент сохранения
+  // В Protobuf нет прямой поддержки двумерных массивов (char[][]),
+  // поэтому матрица игрового стакана передаётся построчно в виде списка строк
   repeated string rows = 3;
 }
 
+// Запрос на поиск сохранённой партии игрока
 message GetSavedGameRequest {
-  string playerName = 1;
+  string playerName = 1; // Уникальное имя игрока
 }
 
+// Ответ с данными сохранённой партии
 message GetSavedGameResponse {
-  bool found = 1;
-  string playerName = 2;
-  int32 playerScore = 3;
-  repeated string rows = 4;
+  bool found = 1;            // true, если сохранение найдено в БД; false — если нет
+  string playerName = 2;     // Имя игрока
+  int32 playerScore = 3;     // Сохранённый счёт
+  repeated string rows = 4;  // Построчная матрица игрового стакана для восстановления char[][]
 }
