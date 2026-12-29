@@ -29,7 +29,7 @@
 
 * `DELETE /delete?playerName={имя}` — удаляет сохранённую игровую сессию (`SavedGame`) пользователя из коллекции `saved_games` и инвалидирует ключ в контуре `saved_games` кэша Caffeine.
 * `DELETE /delete_image?playerName={имя}&fileName={файл}` — точечно удаляет графический файл игрока (скриншот или фото профиля) из хранилища GridFS и очищает соответствующий ключ в контуре `player_images` кэша Caffeine.
-* `POST /prepare?playerName={имя}` — идемпотентная инициализация профиля нового игрока: проверяет наличие стартового изображения в `fs.files` и, если файлов нет, параллельно на 3 виртуальных потоках Loom (`CompletableFuture.runAsync(..., virtualExecutor)` + `allOf().join()`) загружает в GridFS предзагруженные в RAM из `classpath` картинки-заглушки.
+* `POST /prepare?playerName={имя}` — идемпотентная инициализация профиля нового игрока: проверяет наличие стартового изображения в `fs.files` и, если файлов нет, параллельно на 3 виртуальных потоках Loom (`CompletableFuture.runAsync(..., applicationTaskExecutor)` + `allOf().join()`) загружает в GridFS предзагруженные в RAM из `classpath` картинки-заглушки.
 
 ## 🗄️ Стратегия хранения данных в MongoDB
 

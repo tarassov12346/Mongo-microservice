@@ -44,7 +44,7 @@ import java.util.concurrent.Executors;
  *    Thread Pinning на мониторах `ConcurrentHashMap.compute()` в Java 21) используются нативные кэши
  *    (`saved_games` и `player_images`) по паттерну Check-Then-Act.
  * 4. Параллелизация в Project Loom: стартовая инициализация 3 картинок нового игрока выполняется
- *    одновременно через `CompletableFuture.runAsync(..., virtualExecutor)` без утечки в `ForkJoinPool.commonPool()`.
+ *    одновременно через `CompletableFuture.runAsync(..., applicationTaskExecutor)` без утечки в `ForkJoinPool.commonPool()`.
  */
 
 @Service
@@ -63,7 +63,10 @@ public class DaoMongo implements DaoMongoService {
     private final MongoDatabaseFactory mongoDatabaseFactory;
     private final CacheManager cacheManager;
     private final Gson gson = new Gson();
-    private final Executor virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    // Внедряем управляемый Spring Boot исполнитель задач (Lombok добавит его в конструктор).
+    // При включенном spring.threads.virtual.enabled=true под капотом работают Virtual Threads,
+    // что исключает побег параллельных загрузок GridFS в системный ForkJoinPool.commonPool().
+    private final Executor applicationTaskExecutor;
     private MongoDatabase database;
     private GridFSBucket gridFSBucket;
     private MongoCollection<Document> savedGamesCollection;
@@ -255,11 +258,11 @@ public class DaoMongo implements DaoMongoService {
         // задачи в системный пул тяжелых потоков ОС (ForkJoinPool.commonPool()).
         // Явная передача virtualExecutor удерживает сетевой I/O строго внутри Project Loom.
         CompletableFuture<Void> f1 = CompletableFuture.runAsync(
-                () -> uploadTemplateForPlayer("Player", playerName + ".jpg"), virtualExecutor);
+                () -> uploadTemplateForPlayer("Player", playerName + ".jpg"), applicationTaskExecutor);
         CompletableFuture<Void> f2 = CompletableFuture.runAsync(
-                () -> uploadTemplateForPlayer("PlayerdeskTopSnapShotBest", playerName + "deskTopSnapShotBest.jpg"), virtualExecutor);
+                () -> uploadTemplateForPlayer("PlayerdeskTopSnapShotBest", playerName + "deskTopSnapShotBest.jpg"), applicationTaskExecutor);
         CompletableFuture<Void> f3 = CompletableFuture.runAsync(
-                () -> uploadTemplateForPlayer("PlayerdeskTopSnapShot", playerName + "deskTopSnapShot.jpg"), virtualExecutor);
+                () -> uploadTemplateForPlayer("PlayerdeskTopSnapShot", playerName + "deskTopSnapShot.jpg"), applicationTaskExecutor);
 
         CompletableFuture.allOf(f1, f2, f3).join();
     }
