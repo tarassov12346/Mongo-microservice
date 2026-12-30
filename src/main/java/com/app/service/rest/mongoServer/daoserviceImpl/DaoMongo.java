@@ -256,7 +256,8 @@ public class DaoMongo implements DaoMongoService {
         // Запускаем 3 независимые загрузки в GridFS параллельно на виртуальных потоках Project Loom.
         // Вызов CompletableFuture.runAsync(runnable) без второго аргумента по умолчанию сбрасывает
         // задачи в системный пул тяжелых потоков ОС (ForkJoinPool.commonPool()).
-        // Явная передача virtualExecutor удерживает сетевой I/O строго внутри Project Loom.
+        // Явная передача управляемого Spring-ом applicationTaskExecutor удерживает сетевой I/O
+        // строго внутри Project Loom и избавляет от ручного управления пулом.
         CompletableFuture<Void> f1 = CompletableFuture.runAsync(
                 () -> uploadTemplateForPlayer("Player", playerName + ".jpg"), applicationTaskExecutor);
         CompletableFuture<Void> f2 = CompletableFuture.runAsync(
